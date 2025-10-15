@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Halephuc - Niobium</title>
+  <style>
+    :root{
+      --bg1: #1a0315; --bg2: #2a072f; --accent: #9d4edd; --accent2: #c77dff;
+      --text: #f0e6ff; --muted: #dcbcdc; --card-bg: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      background:linear-gradient(180deg,var(--bg1) 0%, var(--bg2) 60%);
+      color:var(--text); font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+      line-height:1.5; overflow-y:scroll;
+    }
+    .stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+    canvas#stars{width:100%;height:100%;display:block}
+    header.nav{position:fixed;left:0;right:0;top:18px;z-index:60;display:flex;justify-content:center}
+    .nav-inner{
+      width:100%;max-width:1200px;padding:8px 14px;border-radius:999px; display:flex;gap:10px;align-items:center;
+      background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.015));
+      backdrop-filter: blur(8px); border:1px solid rgba(255,255,255,0.05);
+      box-shadow:0 10px 30px rgba(2,6,23,0.7);
+    }
+    .nav-item{
+      padding:8px 12px;border-radius:10px;color:var(--muted);cursor:pointer;font-weight:700;
+      transition: all .20s ease;
+    }
+    .nav-item:hover{transform:translateY(-3px);color:var(--text);text-shadow:0 8px 20px rgba(157, 78, 221, 0.1)}
+    .nav-item.active{background:linear-gradient(90deg, rgba(157, 78, 221, 0.1), rgba(199, 125, 255, 0.05)); color:var(--text); box-shadow:0 10px 30px rgba(157, 78, 221, 0.08)}
+    .lang-switch{margin-left:auto;padding:6px 10px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text);font-weight:800;cursor:pointer}
+    main.container{max-width:1200px;margin:120px auto 96px;padding:24px;display:grid;grid-template-columns:360px 1fr;gap:44px;position:relative;z-index:2}
+    .card{
+      background:linear-gradient(180deg,var(--card-bg), rgba(255,255,255,0.012));
+      border-radius:16px;padding:20px;border:1px solid rgba(255,255,255,0.05);
+      box-shadow:0 12px 40px rgba(2,6,23,0.7); position:sticky;top:96px;
+    }
+    .symbol{
+      height:160px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      background:radial-gradient(circle at 20% 20%, rgba(157, 78, 221, 0.08), transparent 20%), linear-gradient(135deg,#1f0a2e,#2a0c3a);
+      border:1px solid rgba(255,255,255,0.03); transition: transform .28s ease;
+    }
+    .symbol h1{font-size:84px;letter-spacing:2px;margin-bottom:6px}
+    .symbol p{font-size:14px;opacity:.95}
+    .meta{display:flex;justify-content:space-between;margin-top:12px;gap:8px}
+    .badge{background:linear-gradient(90deg, rgba(78, 20, 120, 0.25), rgba(40, 0, 40, 0.08));padding:8px 10px;border-radius:10px;font-weight:700;color:var(--text)}
+    .lead{margin-top:14px;font-size:14px;line-height:1.45;color:var(--text)}
+    .actions{display:flex;gap:10px;margin-top:16px}
+    .linkbtn{display:inline-block;padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;text-decoration:none;font-weight:800;box-shadow:0 12px 30px rgba(157, 100, 255, 0.15)}
+    .content{padding:18px;border-radius:14px;background:linear-gradient(180deg, rgba(255,255,255,0.012), rgba(255,255,255,0.008));border:1px solid rgba(255,255,255,0.03);box-shadow:0 8px 30px rgba(3,9,30,0.6)}
+    .section{padding:26px;border-radius:12px;margin-bottom:64px;transition:box-shadow .25s ease, transform .25s ease}
+    .section:hover{box-shadow:0 20px 60px rgba(157, 78, 221, 0.08);transform:translateY(-6px)}
+    .section h2{font-size:22px;margin-bottom:12px;color:var(--text)}
+    .sub{margin-top:8px;color:var(--text);line-height:1.7}
+    .section.highlightable h2{transition:color .20s ease, text-shadow .20s ease}
+    .section.highlightable:hover h2{color:#e0caff;text-shadow:0 10px 30px rgba(157, 78, 221, 0.15)}
+    .facts-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+    .fact{padding:12px;border-radius:10px;background:linear-gradient(90deg, rgba(157, 78, 221, 0.02), rgba(120,0,255,0.01));border:1px solid rgba(255,255,255,0.02);color:var(--text)}
+    
+    /* Animation cho nút bấm */
+    @keyframes pulse-animation {
+      0% { transform: scale(1); box-shadow: 0 12px 30px rgba(157, 100, 255, 0.15); }
+      50% { transform: scale(1.05); box-shadow: 0 18px 40px rgba(157, 100, 255, 0.25); }
+      100% { transform: scale(1); box-shadow: 0 12px 30px rgba(157, 100, 255, 0.15); }
+    }
+    .linkbtn { animation: pulse-animation 2.5s infinite; }
+
+    @media (max-width:980px){
+      main.container{grid-template-columns:1fr;padding:20px}
+      .card{position:relative;top:0;margin-bottom:18px}
+      .facts-grid{grid-template-columns:1fr}
+      .symbol h1{font-size:64px}
+      .section{padding:18px;margin-bottom:36px}
+    }
+    @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+  </style>
+</head>
+<body>
+  <div class="stars"><canvas id="stars"></canvas></div>
+
+  <header class="nav" role="banner">
+    <div class="nav-inner" role="navigation" aria-label="Main navigation">
+      <div class="nav-item" data-target="overview"></div>
+      <div class="nav-item" data-target="history"></div>
+      <div class="nav-item" data-target="applications"></div>
+      <div class="nav-item" data-target="fun"></div>
+      <button class="lang-switch" id="langBtn" aria-label="Chuyển ngôn ngữ"></button>
+    </div>
+  </header>
+
+  <main class="container" id="app" role="main">
+    <aside class="card" id="leftCard">
+      <div class="symbol" id="symbol" role="img" aria-label="Element symbol">
+        <h1>Nb</h1>
+        <p id="elName"></p>
+      </div>
+      <div class="meta">
+        <div class="badge">41 <span id="badgeZText"></span></div>
+        <div class="badge">92.906 <span id="badgeMassText"></span></div>
+      </div>
+      <p class="lead" id="introText"></p>
+      <div class="actions">
+        <a class="linkbtn" id="videoOpen" href="#" target="_blank" rel="noopener"></a>
+      </div>
+    </aside>
+
+    <section class="content" id="mainContent" aria-live="polite">
+      <div class="section highlightable" id="overview" tabindex="0"><h2></h2><div class="sub" id="overviewContent"></div></div>
+      <div class="section highlightable" id="history" tabindex="0"><h2></h2><div class="sub" id="historyContent"></div></div>
+      <div class="section highlightable" id="applications" tabindex="0"><h2></h2><div class="sub" id="applicationsContent"></div></div>
+      <div class="section" id="fun"><h2></h2><div class="facts-grid" id="funContent"></div></div>
+    </section>
+  </main>
+
+  <footer style="text-align:center;color:#dcbcdc;opacity:.9;padding:16px 8px;" id="footerText"></footer>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', ()=>{
+
+    (function(){ /* Stars canvas */
+      const canvas = document.getElementById('stars'), ctx = canvas.getContext('2d');
+      function fit(){ canvas.width = innerWidth*devicePixelRatio; canvas.height = innerHeight*devicePixelRatio; canvas.style.width=innerWidth+'px'; canvas.style.height=innerHeight+'px'; ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); }
+      fit(); window.addEventListener('resize', fit);
+      const stars=Array.from({length:200},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.6,dx:(Math.random()-.5)*.06,alpha:.25+Math.random()*.7}));
+      function draw(){ ctx.clearRect(0,0,innerWidth,innerHeight); for(const s of stars){ ctx.beginPath(); ctx.globalAlpha=s.alpha; ctx.fillStyle='rgba(230,220,255,1)'; ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill(); s.x+=s.dx; if(s.x<0)s.x=innerWidth; if(s.x>innerWidth)s.x=0; } requestAnimationFrame(draw); }
+      draw();
+    })();
+
+    const data = {
+      vi: {
+        nav: ['Giới thiệu', 'Lịch sử', 'Ứng dụng', 'Sự thật thú vị'],
+        headings: ['Đặc điểm chi tiết', 'Lịch sử & Sản xuất', 'Ứng dụng thực tiễn', 'Sự thật thú vị'],
+        elName: '<strong>Niobium</strong> — Nguyên tố hoá học',
+        badges: ['• Z', '• u'],
+        intro: `Niobium (Nb), số hiệu 41, là một kim loại chuyển tiếp hiếm, màu xám bạc, sáng bóng và dễ uốn. Nó nổi bật với khả năng chống ăn mòn vượt trội, nhiệt độ nóng chảy cực cao và đặc tính siêu dẫn độc đáo.`,
+        overview: `<h3>Cấu trúc nguyên tử & Tính chất vật lý</h3>
+<p><strong>Cấu hình electron:</strong> [Kr] 4d⁴ 5s¹</p>
+<p>Niobium (Nb) là nguyên tố thuộc nhóm 5, chu kỳ 5 trong bảng tuần hoàn, thuộc dãy kim loại chuyển tiếp. 
+Cấu hình electron của nó đặc biệt vì chỉ có một electron ở lớp 5s do sự ổn định tương đối của lớp 4d bán đầy, 
+tương tự như molybdenum (Mo) hay chromium (Cr). Chính đặc điểm này làm cho niobium thể hiện nhiều trạng thái oxy hóa khác nhau và có hoạt tính hóa học đa dạng.</p>
+
+<p>Về mặt vật lý, Niobium là kim loại màu xám bạc sáng, có độ bóng cao và mềm dẻo. 
+Nó có thể kéo sợi, dát mỏng và hàn dễ dàng. Ở điều kiện thường, niobium có cấu trúc tinh thể lập phương tâm khối (body-centered cubic, BCC), 
+giúp nó duy trì độ bền cơ học tốt ngay cả khi chịu nhiệt cao. 
+Với mật độ khoảng 8,57 g/cm³ và nhiệt độ nóng chảy cực cao lên đến 2477 °C, niobium nằm trong nhóm những kim loại chịu nhiệt bậc nhất, chỉ thua tungsten, tantalum và rhenium. 
+Điểm sôi của nó cũng cực kỳ cao — xấp xỉ 4744 °C, chứng tỏ lực liên kết giữa các nguyên tử trong mạng tinh thể rất mạnh.</p>
+
+<p>Niobium có khả năng dẫn điện và dẫn nhiệt khá tốt, song điểm nổi bật là tính <strong>siêu dẫn</strong> của nó. 
+Ở nhiệt độ dưới khoảng 9,25 Kelvin, niobium trở thành một chất siêu dẫn loại II — nghĩa là nó không chỉ loại bỏ hoàn toàn điện trở mà còn duy trì được trạng thái siêu dẫn trong điều kiện có từ trường mạnh. 
+Tính chất này khiến niobium trở thành vật liệu nền cho các nam châm siêu dẫn dùng trong máy MRI, gia tốc hạt, và nhiều hệ thống từ trường công suất lớn. 
+Ngoài ra, kim loại này cũng biểu hiện khả năng chịu biến dạng cao, có thể phục hồi đàn hồi sau khi chịu tải, và không bị giòn ở nhiệt độ thấp như nhiều kim loại khác — một ưu điểm hiếm thấy.</p>
+
+<p>Niobium tương đối bền trong không khí và không bị oxy hóa mạnh ở điều kiện bình thường. 
+Nhờ bề mặt tự tạo một lớp màng oxit cực mỏng nhưng ổn định (Nb₂O₅), nó có khả năng chống xỉn màu, 
+chống ăn mòn tốt và duy trì độ sáng bóng lâu dài. Lớp oxit này cũng có thể được điều khiển độ dày bằng điện phân (anodizing), tạo ra hiệu ứng đổi màu bề mặt — từ xanh lam, tím, vàng đến hồng ánh kim, 
+nên niobium được dùng trong cả trang sức và công nghệ trang trí kim loại cao cấp.</p>
+
+<h3>Tính chất hóa học</h3>
+<p>Về mặt hóa học, Niobium tương đối trơ trong điều kiện thường nhờ lớp oxit bảo vệ, nhưng khi bị nung nóng hoặc ở dạng bột mịn, nó có thể phản ứng mạnh mẽ với các phi kim như oxy, nitơ, carbon, sulfur và halogen. 
+Niobium tan rất ít trong axit vô cơ thông thường, kể cả HCl hay H₂SO₄, nhưng dễ bị ăn mòn bởi axit HF vì tạo phức flo dễ tan, chẳng hạn như [NbF₇]²⁻. 
+Chính vì vậy, quá trình tinh chế niobium từ quặng thường sử dụng hợp chất flo.</p>
+
+<p>Trạng thái oxy hóa phổ biến nhất của niobium là +5, xuất hiện trong oxit Nb₂O₅ và các hợp chất niobate (ví dụ NaNbO₃, KNbO₃). 
+Tuy nhiên, nó cũng có thể tồn tại ở các trạng thái +2, +3 và +4, đặc biệt trong các phức chất hoặc trong điều kiện khử mạnh. 
+Oxit Nb₂O₅ có tính lưỡng tính — có thể phản ứng với cả axit mạnh và bazơ mạnh, 
+hình thành niobate hoặc niobic acid tùy môi trường. Nhờ lớp oxit này mà niobium có khả năng chống ăn mòn cao trong môi trường hóa chất công nghiệp, 
+ngay cả khi tiếp xúc với kiềm hoặc axit mạnh ở nhiệt độ cao.</p>
+
+<p>Ở nhiệt độ trên 400 °C, niobium bắt đầu phản ứng với oxy trong không khí tạo ra oxit màu xám trắng. 
+Từ khoảng 1000 °C trở lên, phản ứng này trở nên mãnh liệt, lớp oxit dày dần và có thể làm biến dạng kim loại bên trong. 
+Ngoài ra, niobium cũng có khả năng hấp thụ hydro và nitơ ở nhiệt độ cao, 
+do đó trong các quy trình luyện kim cần kiểm soát khí quyển để tránh làm giòn kim loại.</p>
+
+<h3>Đồng vị</h3>
+<p>Trong tự nhiên, Niobium chỉ có một đồng vị bền duy nhất là <strong>⁹³Nb</strong>, chiếm 100% tổng lượng niobium tồn tại trong vỏ Trái Đất. 
+Đây là đồng vị ổn định, không phóng xạ, và được sử dụng làm tiêu chuẩn trong các phép đo khối phổ. 
+Tuy nhiên, các nhà khoa học đã tổng hợp được hơn 30 đồng vị phóng xạ khác của niobium, 
+trong đó đáng chú ý là ⁹²Nb (chu kỳ bán rã khoảng 3,5×10⁷ năm) — có ý nghĩa trong nghiên cứu nguồn gốc hệ Mặt Trời và quá trình hình thành nguyên tố trong các vụ nổ sao siêu tân tinh.</p>
+
+<p>Các đồng vị phóng xạ của niobium còn được ứng dụng trong y học hạt nhân và nghiên cứu vật lý hạt nhân. 
+Ví dụ, ⁹⁴Nb và ⁹⁵Nb đôi khi được dùng làm chất đánh dấu trong phản ứng hạt nhân hoặc trong phân tích kích hoạt neutron (NAA) để xác định thành phần vật liệu. 
+Nhìn chung, tính ổn định cao và đồng vị đơn giản khiến niobium trở thành nguyên tố rất lý tưởng cho cả nghiên cứu vật lý cơ bản lẫn ứng dụng kỹ thuật.</p>
+`,
+        history: `<h3>Phát hiện & Tên gọi</h3>
+                  <p>Niobium lần đầu được xác định bởi Charles Hatchett vào năm 1801 và được đặt tên là <strong>Columbium (Cb)</strong>. Do sự tương đồng lớn với Tantalum, đã có nhiều nhầm lẫn cho đến khi Heinrich Rose khẳng định chúng là hai nguyên tố riêng biệt vào năm 1846 và đặt tên là <strong>Niobium</strong>, theo tên Niobe trong thần thoại Hy Lạp. Năm 1949, IUPAC đã chính thức chọn Niobium làm tên gọi chính thức.</p>
+                  <h3>Sản xuất</h3>
+                  <p>Nguồn cung Niobium lớn nhất đến từ khoáng vật pyrochlore, chủ yếu được khai thác ở Brazil và Canada. Quá trình chiết xuất phức tạp bao gồm nhiều bước để tinh chế oxit Nb₂O₅, sau đó dùng phương pháp nhiệt nhôm để khử thành kim loại Niobium.</p>`,
+        applications: `<h3>Siêu hợp kim</h3>
+                       <p>Đây là ứng dụng lớn nhất. Chỉ một lượng rất nhỏ Niobium (<0.1%) cũng đủ để tăng cường đáng kể độ bền, độ cứng và khả năng chịu nhiệt của thép. Các loại thép này được dùng để chế tạo đường ống dẫn dầu khí, các bộ phận ô tô, và kết cấu xây dựng.</p>
+                       <h3>Hàng không vũ trụ</h3>
+                       <p>Các siêu hợp kim chứa Niobium là vật liệu thiết yếu để chế tạo các bộ phận động cơ phản lực, tua-bin khí và tên lửa, những nơi đòi hỏi khả năng chịu nhiệt và áp suất khắc nghiệt.</p>
+                       <h3>Nam châm siêu dẫn</h3>
+                       <p>Hợp kim Niobium-thiếc (Nb₃Sn) và Niobium-titan (Nb-Ti) là vật liệu cốt lõi của các nam châm siêu dẫn trong <strong>máy chụp cộng hưởng từ (MRI)</strong>, máy gia tốc hạt và các dự án năng lượng nhiệt hạch.</p>
+                       <h3>Ứng dụng khác</h3>
+                       <p>Niobium còn được dùng trong quang học (lớp phủ thấu kính), chế tác trang sức và tiền xu kỷ niệm (do khả năng tạo màu bằng phương pháp anod hóa), và sản xuất tụ điện hiệu suất cao.</p>`,
+        fun: [
+  "Cái tên cũ 'Columbium' (Cb) vẫn còn tồn tại trong một số tài liệu luyện kim cũ của Mỹ cho đến tận ngày nay, dù IUPAC đã chính thức chuẩn hóa tên gọi 'Niobium' từ năm 1949.",
+  "Khoảng 85–90% nguồn cung Niobium của thế giới đến từ một mỏ duy nhất ở Araxá, Brazil, khiến nó trở thành một trong những nguyên tố có nguồn cung tập trung nhất hành tinh.",
+  "Niobium là kim loại trơ về mặt sinh học và không gây dị ứng, cực kỳ an toàn để sử dụng trong các thiết bị cấy ghép y tế, ốc tai điện tử, và trang sức cho da nhạy cảm.",
+  "Trong ngành luyện kim, Niobium được mệnh danh là 'bụi ma thuật' (magic dust) vì chỉ cần một lượng rất nhỏ (vài phần nghìn) cũng có thể tăng mạnh độ bền, khả năng chống ăn mòn và chịu nhiệt của thép.",
+  "Tên 'Niobium' bắt nguồn từ Niobe — con gái của Tantalus trong thần thoại Hy Lạp, vì tính chất hóa học của nó rất giống với Tantalum (Ta), nguyên tố 'cha con' cùng họ.",
+  "Niobium có thể được anod hóa để tạo ra hàng chục màu sắc rực rỡ khác nhau trên bề mặt kim loại — từ xanh dương, tím, vàng đến hồng kim — mà không cần sơn hay thuốc nhuộm.",
+  "Dù là kim loại quý hiếm, niobium lại ít được biết đến với công chúng, nhưng lại đóng vai trò sống còn trong các công nghệ như MRI, siêu dẫn, hàng không và năng lượng hạt nhân.",
+  "Các hợp kim niobium-titanium (NbTi) là vật liệu chính để chế tạo nam châm siêu dẫn trong máy gia tốc hạt của CERN và các thiết bị chụp cộng hưởng từ hiện đại.",
+  "Niobium từng bị nhầm lẫn với Tantalum trong suốt gần 100 năm kể từ khi phát hiện, vì hai nguyên tố có tính chất hóa học gần như y hệt nhau.",
+  "Trong ngành công nghiệp thép cao cấp, chỉ cần thêm khoảng 0.05% niobium cũng có thể cải thiện độ cứng và khả năng chịu uốn gấp đôi so với thép thường."
+],
+        videoBtn: 'Xem video',
+        videoURL: "https://www.youtube.com/watch?v=I_pJ6HS9LzE",
+        footer: "</>Halephuc"
+      },
+      en: {
+        nav: ['Overview', 'History', 'Applications', 'Fun Facts'],
+        headings: ['Detailed Properties', 'History & Production', 'Practical Applications', 'Fun Facts'],
+        elName: '<strong>Niobium</strong> — Chemical element',
+        badges: ['• Z', '• u'],
+        intro: `Niobium (Nb), atomic number 41, is a rare, lustrous, gray, ductile transition metal. It is notable for its superior corrosion resistance, extremely high melting point, and unique superconducting properties.`,
+        overview: `<h3>Atomic Structure & Physical Properties</h3>
+<p><strong>Electron Configuration:</strong> [Kr] 4d⁴ 5s¹</p>
+<p>Niobium (Nb) is a transition metal belonging to Group 5 and Period 5 of the periodic table. Its electron configuration is somewhat anomalous due to the stabilization of the half-filled 4d subshell, similar to molybdenum (Mo) and chromium (Cr). This configuration gives niobium a range of oxidation states and rich chemical versatility.</p>
+
+<p>Physically, niobium is a lustrous, silvery-gray metal that is soft, ductile, and easily formed or machined. At room temperature, it crystallizes in a body-centered cubic (bcc) structure, which contributes to its mechanical strength and flexibility. With a density of 8.57 g/cm³ and an exceptionally high melting point of 2477 °C, niobium ranks among the most refractory metals—outperformed only by tungsten, tantalum, and rhenium. Its boiling point is around 4744 °C, highlighting the strong metallic bonding between its atoms.</p>
+
+<p>Niobium is both a good electrical and thermal conductor, but its most remarkable feature is its <strong>superconductivity</strong>. Below approximately 9.25 K, niobium becomes a type-II superconductor, meaning it can sustain superconductivity even under strong magnetic fields. This property makes it essential for superconducting magnets used in MRI machines, particle accelerators, and advanced scientific equipment. Niobium’s ductility remains excellent even at cryogenic temperatures, where most metals become brittle — a rare and valuable characteristic.</p>
+
+<p>Niobium is resistant to oxidation and corrosion under ambient conditions because it naturally forms a thin, stable oxide film (Nb₂O₅) on its surface. This film not only protects the underlying metal but can also be thickened and color-modulated by anodization, producing a brilliant range of hues — blue, purple, gold, and even pink. This makes niobium popular not only in high-tech applications but also in jewelry and decorative coatings.</p>
+
+<h3>Chemical Properties</h3>
+<p>Niobium is relatively inert at room temperature due to its passive oxide layer. However, when heated or in finely divided form, it becomes reactive toward oxygen, nitrogen, carbon, sulfur, and the halogens. It dissolves very slowly in most mineral acids such as hydrochloric or sulfuric acid, but is readily attacked by hydrofluoric acid (HF), forming soluble fluoride complexes like [NbF₇]²⁻. This behavior is exploited during the extraction and purification of niobium from its ores.</p>
+
+<p>The most common oxidation state of niobium is +5, found in compounds such as niobium pentoxide (Nb₂O₅) and various niobates (e.g., NaNbO₃, KNbO₃). Other oxidation states (+2, +3, +4) also occur in certain complexes or under reducing conditions. Niobium pentoxide is amphoteric — it can react with both strong acids and bases to form niobic acid or niobate salts, depending on the environment. The stability of this oxide film gives niobium outstanding corrosion resistance, even in aggressive chemical or high-temperature environments.</p>
+
+<p>Above about 400 °C, niobium begins to oxidize slowly in air, and the reaction becomes vigorous above 1000 °C. The resulting oxide layers can thicken and cause surface distortion. Niobium can also absorb hydrogen and nitrogen at elevated temperatures, so controlled atmospheres are required during metallurgical processing to prevent embrittlement or contamination.</p>
+
+<h3>Isotopes</h3>
+<p>In nature, niobium consists of only one stable isotope: <strong>⁹³Nb</strong>, which accounts for 100% of naturally occurring niobium. This isotope is non-radioactive and serves as a reference in mass spectrometry and nuclear studies. However, more than 30 radioactive isotopes of niobium have been synthesized in laboratories, with mass numbers ranging from 81 to 113.</p>
+
+<p>Among these, <strong>⁹²Nb</strong> (half-life ≈ 3.5×10⁷ years) is of particular interest in astrophysics, as it provides insights into the formation of the Solar System and nucleosynthesis processes in supernovae. Other isotopes such as ⁹⁴Nb and ⁹⁵Nb are used in nuclear research and as tracers in neutron activation analysis. The stability and isotopic simplicity of niobium make it an ideal element for both experimental physics and high-precision analytical work.</p>
+`,
+        history: `<h3>Discovery & Naming</h3>
+                  <p>Niobium was first identified by Charles Hatchett in 1801 and named <strong>Columbium (Cb)</strong>. Due to its great similarity to Tantalum, there was much confusion until Heinrich Rose confirmed they were two distinct elements in 1846 and named it <strong>Niobium</strong>, after Niobe from Greek mythology. In 1949, IUPAC officially adopted Niobium as the official name.</p>
+                  <h3>Production</h3>
+                  <p>The largest source of Niobium is the mineral pyrochlore, primarily mined in Brazil and Canada. The complex extraction process involves multiple steps to refine Nb₂O₅ oxide, which is then reduced to metallic Niobium using an aluminothermic reaction.</p>`,
+        applications: `<h3>Superalloys</h3>
+                       <p>This is the largest application. A tiny amount of Niobium (<0.1%) is enough to significantly enhance the strength, hardness, and heat resistance of steel. These steels are used in oil and gas pipelines, automotive components, and structural construction.</p>
+                       <h3>Aerospace</h3>
+                       <p>Niobium-containing superalloys are essential materials for manufacturing critical parts of jet engines, gas turbines, and rockets, where extreme heat and pressure are encountered.</p>
+                       <h3>Superconducting Magnets</h3>
+                       <p>Niobium-tin (Nb₃Sn) and Niobium-titanium (Nb-Ti) alloys are the core materials for the powerful superconducting magnets used in <strong>MRI scanners</strong>, particle accelerators, and fusion energy projects.</p>
+                       <h3>Other Applications</h3>
+                       <p>Niobium is also used in optics (lens coatings), jewelry and commemorative coins (due to its ability to be colorized through anodization), and high-performance capacitors.</p>`,
+        fun: [
+  "The old name 'Columbium' (Cb) still persists in some older American metallurgical literature, even though IUPAC officially standardized the name 'Niobium' in 1949.",
+  "About 85–90% of the world's Niobium supply comes from a single mine in Araxá, Brazil, making it one of the most geographically concentrated elements on Earth.",
+  "Niobium is biologically inert and hypoallergenic, making it extremely safe for use in medical implants, cochlear devices, and jewelry for sensitive skin.",
+  "In metallurgy, Niobium is often referred to as 'magic dust' because even a tiny addition (a few parts per thousand) can significantly enhance the strength, corrosion resistance, and heat tolerance of steel.",
+  "The name 'Niobium' comes from Niobe — the daughter of Tantalus in Greek mythology — because its chemical properties are strikingly similar to its 'parent' element, Tantalum (Ta).",
+  "Niobium can be anodized to produce a vivid range of colors — from blue, purple, and gold to pink — without using dyes or paints, just by varying the oxide layer thickness.",
+  "Although rare, Niobium plays a critical role in modern technology, including superconductors, MRI machines, aerospace alloys, and nuclear energy systems.",
+  "Niobium-titanium (NbTi) alloys are essential materials for manufacturing superconducting magnets used in CERN's particle accelerators and state-of-the-art MRI scanners.",
+  "For nearly 100 years after its discovery, Niobium was often confused with Tantalum due to their nearly identical chemical behavior.",
+  "In high-grade steel manufacturing, adding as little as 0.05% Niobium can double the material's strength and bending resistance compared to ordinary steel."
+],
+        videoBtn: 'Watch video',
+        videoURL: "https://www.youtube.com/watch?v=I_pJ6HS9LzE",
+        footer: "</>Halephuc"
+      }
+    };
+
+    let lang = 'vi';
+    const nodes = {
+      navItems: document.querySelectorAll('.nav-item'),
+      sectionHeadings: document.querySelectorAll('.content .section h2'),
+      elName: document.getElementById('elName'),
+      badgeZText: document.getElementById('badgeZText'),
+      badgeMassText: document.getElementById('badgeMassText'),
+      introText: document.getElementById('introText'),
+      overviewContent: document.getElementById('overviewContent'),
+      historyContent: document.getElementById('historyContent'),
+      applicationsContent: document.getElementById('applicationsContent'),
+      funContent: document.getElementById('funContent'),
+      videoOpen: document.getElementById('videoOpen'),
+      langBtn: document.getElementById('langBtn'),
+      footerText: document.getElementById('footerText')
+    };
+
+    function renderAll(){
+      const m = data[lang];
+      nodes.navItems.forEach((n, i) => n.textContent = m.nav[i]);
+      nodes.sectionHeadings.forEach((h, i) => h.textContent = m.headings[i]);
+      nodes.elName.innerHTML = m.elName;
+      nodes.badgeZText.textContent = m.badges[0];
+      nodes.badgeMassText.textContent = m.badges[1];
+      nodes.introText.textContent = m.intro;
+      nodes.overviewContent.innerHTML = m.overview;
+      nodes.historyContent.innerHTML = m.history;
+      nodes.applicationsContent.innerHTML = m.applications;
+      nodes.funContent.innerHTML = m.fun.map(txt => `<div class="fact">${txt}</div>`).join('');
+      nodes.videoOpen.textContent = m.videoBtn;
+      nodes.videoOpen.href = m.videoURL;
+      nodes.langBtn.textContent = (lang === 'vi') ? 'VI' : 'EN';
+      nodes.footerText.textContent = m.footer;
+      updateActiveOnScroll();
+    }
+
+    nodes.langBtn.addEventListener('click', ()=>{
+      lang = (lang === 'vi') ? 'en' : 'vi';
+      document.documentElement.lang = lang;
+      renderAll();
+      document.getElementById('mainContent').setAttribute('aria-label', lang === 'vi' ? 'Nội dung tiếng Việt' : 'Content in English');
+    });
+
+    let updateActiveOnScroll;
+    (function(){ /* Smooth scroll + nav highlight */
+      const nav = document.querySelector('.nav');
+      const sectionIds = ['overview', 'history', 'applications', 'fun'];
+      nodes.navItems.forEach(it => it.addEventListener('click', () => {
+        const el = document.getElementById(it.dataset.target);
+        if(el) window.scrollTo({ top: el.offsetTop - nav.offsetHeight - 26, behavior: 'smooth' });
+      }));
+      updateActiveOnScroll = () => {
+        const top = window.scrollY + nav.offsetHeight + 40;
+        let activeId = 'overview';
+        for (const id of sectionIds) {
+            const el = document.getElementById(id);
+            if (el && el.offsetTop <= top) {
+                activeId = id;
+            }
+        }
+        nodes.navItems.forEach(n => n.classList.toggle('active', n.dataset.target === activeId));
+      };
+      window.addEventListener('scroll', updateActiveOnScroll);
+    })();
+    
+    renderAll(); // Initial render
+  });
+  </script>
+</body>
+</html>
